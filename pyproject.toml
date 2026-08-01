@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bb1"
+version = "0.1.0"
+description = "FLL robot bb1 — Pybricks program and pybricksdev deployment skeleton"
+requires-python = ">=3.11"
+dependencies = [
+    "pybricksdev",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bb1"]
