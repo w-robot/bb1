@@ -2,7 +2,7 @@ from pybricks.hubs import PrimeHub
 from pybricks.pupdevices import Motor
 from pybricks.parameters import Button, Color, Direction, Port
 from pybricks.robotics import DriveBase
-from pybricks.tools import wait
+from pybricks.tools import StopWatch, wait
 
 # ---------- Robot setup ----------
 
@@ -21,26 +21,54 @@ robot = DriveBase(
     wheel_diameter=100.6,
     axle_track=190.7,
 )
-
-robot.settings(
-    straight_speed=200,
-    straight_acceleration=500,
-    turn_rate=150,
-    turn_acceleration=400,
+#robot.use_gyro(True)
+def reset_robot():
+    robot.settings(
+        straight_speed=200,
+        straight_acceleration=500,
+        turn_rate=150,
+        turn_acceleration=400,
 )
+
+def face_start():
+    error = ((robot.angle() + 180) % 360) - 180   # shortest way round, -180..180
+    robot.turn(-error)
+
+def run_angle_timeout(*moves, timeout=None):
+    # Like run_angle, but gives up if a motor is stuck so the mission carries on.
+    # Pass motor, speed, angle (or two sets of them to run both at once).
+    # Default timeout: how long the move should take, plus 1 second.
+    groups = [moves[i:i + 3] for i in range(0, len(moves), 3)]
+    expected = 0
+    for motor, speed, angle in groups:
+        motor.run_angle(speed, angle, wait=False)
+        expected = max(expected, abs(angle) * 1000 // abs(speed))
+    if timeout is None:
+        timeout = expected + 1000
+    timer = StopWatch()
+    while not all(motor.done() for motor, _, _ in groups):
+        if timer.time() > timeout:
+            for motor, _, _ in groups:
+                motor.stop()  # stuck: stop pushing
+            return
+        wait(10)
+
 
 # ---------- Mission runs ----------
 
 def run_leafcutter():
     robot.turn(-25)
-    robot.straight(135)
+    robot.straight(240)
     robot.turn(45)
-    robot.straight(320)
-    robot.turn(45)
-    robot.straight(60)
+    robot.straight(260)
+
+    robot.turn(-30)
+    robot.straight(20)
+
     robot.turn(-45)
-    robot.straight(45)
-    robot.turn(-90)
+    robot.straight(341)
+
+    robot.turn(135)
 
     robot.settings(
         straight_speed=80,
@@ -49,7 +77,7 @@ def run_leafcutter():
         turn_acceleration=400,
     )
 
-    robot.straight(180)
+    robot.straight(185)
 
     robot.settings(
         straight_speed=200,
@@ -59,25 +87,58 @@ def run_leafcutter():
     )
 
     robot.straight(-110)
-    robot.turn(-99)
-    robot.straight(500)
-    robot.turn(-45)
-    robot.straight(200)
+    robot.turn(95)
+    robot.straight(800)
 
-def run_righttoleft():
-    robot.straight(40)
-    robot.turn(45)
-    robot.straight(350)
-    robot.turn(-45)
-    robot.straight(100)
-    robot.turn(45)
-    robot.straight(200)
-    robot.turn(45)
-    robot.straight(100)
-    robot.turn(-45)
-    robot.straight(400)
-    robot.turn(45)
-    robot.straight(200)
+def run_compost():
+    robot.straight(220)
+    run_angle_timeout(left_attachment, 25, 25)
+    run_angle_timeout(right_attachment, 450, -90)
+    wait(400)
+    run_angle_timeout(left_attachment, 15,-40)
+    robot.straight(-150)
+    run_angle_timeout(right_attachment, 450, 90)
+    robot.straight(-150)
+    run_angle_timeout(left_attachment, 300, 15)
+
+def run_humongous_fungus():
+    robot.turn(-30)
+    robot.straight(110)
+    robot.turn(30)
+    robot.straight(329)
+    robot.turn(-30)
+    robot.straight(134)
+    robot.turn(30)
+    robot.straight(184)
+    run_angle_timeout(left_attachment, 100, -30)
+    wait(400)
+    robot.turn(-65)
+    run_angle_timeout(left_attachment, 100, 30)
+    robot.straight(-69)
+    
+    robot.straight(50)
+    robot.reset()
+    robot.straight(-749)
+
+def run_right_to_left():
+    robot.straight(112)
+    robot.turn(28)
+    robot.straight(19)
+    robot.turn(20)
+    robot.straight(259)
+    robot.turn(-36)
+    robot.straight(199)
+    robot.turn(-17)
+    robot.straight(266)
+    robot.turn(-30)
+    robot.straight(642)
+
+def run_tangeled():
+    robot.straight(375)
+    run_angle_timeout(right_attachment, 300, 92)
+    wait(500)
+    robot.straight(-375)
+    run_angle_timeout(right_attachment, 300, -92)
 
 def run_drone():
     robot.straight(500)
@@ -86,7 +147,10 @@ def run_drone():
 # Add other run functions above this list.
 runs = [
     ("leafcutter", run_leafcutter),
-    ("rightoleft", run_righttoleft),
+    ("humoungusfungus", run_humongous_fungus),
+    ("compost", run_compost),
+    ("rightoleft", run_right_to_left),
+    ("tangled", run_tangeled),
     ("drone", run_drone)
 ]
 
@@ -96,7 +160,6 @@ selected = 0
 
 hub.display.number(selected + 1)
 print("Ready:", selected + 1, runs[selected][0])
-
 # Release the button used to start the program.
 while hub.buttons.pressed():
     wait(5)
@@ -125,13 +188,7 @@ while True:
 
         name, run = runs[selected]
 
-        # Restore standard settings before each run.
-        robot.settings(
-            straight_speed=200,
-            straight_acceleration=500,
-            turn_rate=150,
-            turn_acceleration=400,
-        )
+        reset_robot()
 
         print("Starting:", selected + 1, name)
         hub.light.on(Color.GREEN)
